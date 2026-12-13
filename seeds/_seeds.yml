@@ -1,0 +1,52 @@
+version: 2
+
+seeds:
+  - name: community_areas
+    description: "Chicago's 77 community areas: official number and name. Source: Chicago Data Portal, Boundaries - Community Areas."
+    columns:
+      - name: area_number
+        description: "Community area number, 1 to 77. Joins to pickup_community_area in the taxi trips."
+        data_tests:
+          - unique
+          - not_null
+      - name: community_name
+        description: "Community area name in capitals, as the city writes it."
+        data_tests:
+          - unique
+          - not_null
+
+  - name: community_population
+    description: "Population per community area, ACS 2019-2023 five-year estimate. Source: Chicago Data Portal, ACS 5 Year Data by Community Area."
+    columns:
+      - name: community_name
+        description: "Community area name. The source file has no area number, so this joins to community_areas by name."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('community_areas')
+                field: community_name
+      - name: total_population
+        description: "Estimated residents in the area."
+        data_tests:
+          - not_null
+
+  - name: company_mapping
+    description: "Maps the 68 raw taxi company names to 59 cleaned companies, with a company type. Prepared by hand from profiling."
+    columns:
+      - name: company_raw
+        description: "Company name exactly as it appears in the raw trips."
+        data_tests:
+          - unique
+          - not_null
+      - name: company_clean
+        description: "Cleaned company name used in reporting. Several raw names can share one clean name."
+        data_tests:
+          - not_null
+      - name: company_type
+        description: "fleet or affiliation, individual owner, or other."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['fleet or affiliation', 'individual owner', 'other']
