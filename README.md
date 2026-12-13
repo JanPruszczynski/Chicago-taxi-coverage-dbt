@@ -53,7 +53,7 @@ I used Claude (Anthropic) through a Claude Project, as on my four dashboards. Th
 
 **What Claude did.** Claude suggested combining dbt, Git and a warehouse in one project. It explained data warehousing, dbt and Git before we started, and gave me a short Git warm-up. It wrote most of the profiling queries, the extract query and the dbt models, and explained every new idea before using it (seeds, sources, `ref()`, materializations, tests, fingerprint keys). It found and repaired the damaged boundaries CSV and cleaned the company name file from my template. In Power BI it was connected to the open model through the Power BI modeling tools: it wrote the DAX measures, tested them with query-only measures before I approved them, and built both report pages by writing the report definition files. The 12 HTML measures that draw the headers, tiles and takeaways were written by Claude. At the end it reviewed the whole project as a critic, including this README.
 
-**What I did.** I chose the Chicago taxi data and the comparison period, and made every cleaning decision from the profiling results (nine rules in section 6). I set up the Google Cloud service account, the dbt platform account, the GitHub repository and the production environment. I wrote the YAML test files myself, which is where most of my mistakes were (section 14), and I ran every query and every dbt command and read the results back. Every change reached `main` through a branch and a pull request that I opened and merged. In Power BI I built the relationships, simplified the community area boundaries in mapshaper and set up the Shape map and the field parameter. I asked for the redesign when the first layout looked like a copy of my tactical dashboard, and I chose the layout, the palette and every chart option.
+**What I did.** I chose the Chicago taxi data and the comparison period, and made every cleaning decision from the profiling results (nine rules in section 6). I set up the Google Cloud service account, the dbt platform account, the GitHub repository and the production environment. I wrote the YAML test files myself, which is where most of my mistakes were (section 14), and I ran every query and every dbt command and read the results back. Every change to the dbt project reached `main` through a branch and a pull request that I opened and merged. In Power BI I built the relationships, simplified the community area boundaries in mapshaper and set up the Shape map and the field parameter. I asked for the redesign when the first layout looked like a copy of my tactical dashboard, and I chose the layout, the palette and every chart option.
 
 **How the work was controlled.** Early on, a first batch of measures went into the model before I had read them. They were correct and stayed, but from then on I applied the rule from my tactical dashboard: every DAX measure is shown to me in full and approved before it goes into the model. Every number was checked against a separate BigQuery query, and I ran those checks myself (section 11).
 
@@ -214,7 +214,7 @@ The population seed has no area numbers, only names, so it is joined to the area
 
 ### Git workflow
 
-Every change reached `main` through a feature branch and a pull request:
+Every change to the dbt project reached `main` through a feature branch and a pull request:
 
 | PR | Branch | What it added |
 |---|---|---|
@@ -223,6 +223,9 @@ Every change reached `main` through a feature branch and a pull request:
 | #3 | `feature/staging` | Raw source, extract script, `stg_trips` and its tests |
 | #4 | `feature/marts` | Fact and dimension tables and their tests |
 | #5 | `feature/reporting` | `dim_date`, the three summary tables and the reconciliation test |
+| #6 | `feature/validations` | Validation queries, DAX export, README and `.gitignore` rules for Power BI |
+
+The Power BI project files were uploaded at the end through GitHub's website, straight to `main`.
 
 ### Production
 
@@ -433,11 +436,10 @@ The data cannot answer these. They are what I would look at next.
 │   └── assert_agg_trips_match_fct.sql      # summary table reconciles with the fact table
 ├── analyses/
 │   └── validation_queries.sql              # BigQuery checks of the dashboard numbers
+├── Chicago taxi trips.pbip                 # Power BI project: open this
+├── Chicago taxi trips.Report/              # report pages and visuals; the theme and map shapes are in StaticResources/
+├── Chicago taxi trips.SemanticModel/       # model: tables, relationships, measures
 └── powerbi/
-    ├── Chicago taxi trips.pbip             # open this
-    ├── Chicago taxi trips.Report/
-    ├── Chicago taxi trips.SemanticModel/
-    ├── Chicago_Taxi_Coverage_Indigo_theme.json
     └── dax/
         └── chicago_taxi_measures.dax       # all 49 measures with descriptions
 ```
@@ -450,7 +452,7 @@ Everything below runs in a browser and Power BI Desktop, with no command line.
 4. **Build.** In the Studio, run `dbt build`. It loads the seeds, builds the models and runs all 47 tests; about 25 to 30 GB of query.
 5. **Production.** Create a production environment that writes to a dataset called `analytics`, and a job that runs `dbt build`. Run it once.
 6. **Validate.** Paste the queries from `analyses/validation_queries.sql` into the BigQuery console, with your project ID. Each one states the result to expect.
-7. **Power BI.** Open `powerbi/Chicago taxi trips.pbip` in Power BI Desktop. The headers, tiles and takeaways need the **HTML Content** custom visual from AppSource; add it through "Get more visuals" if asked. In Power Query, change the BigQuery project in the source step of each table to yours, then refresh. Compare with section 11: 45,944.3 and 17,956.2 pickups a day.
+7. **Power BI.** Open `Chicago taxi trips.pbip` in Power BI Desktop. The headers, tiles and takeaways need the **HTML Content** custom visual from AppSource; add it through "Get more visuals" if asked. In Power Query, change the BigQuery project in the source step of each table to yours, then refresh. Compare with section 11: 45,944.3 and 17,956.2 pickups a day.
 
 **Credit.** Taxi trips: City of Chicago, published as a BigQuery public dataset. Community areas and population: Chicago Data Portal. Meter rates: City of Chicago BACP, [taximeter fare notice effective 1 January 2016](https://chicago.gov/content/dam/city/depts/bacp/publicvehicleinfo/taxiindustrynotices/15-120NEWTAXIMETERFAREANDPLACARD12292015.pdf); [WBBM News](https://www.audacy.com/wbbm780/news/local/chicago-taxi-fare) later reported the next proposed increase as drivers' first since 2016.
 
