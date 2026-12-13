@@ -35,4 +35,9 @@ clean-targets:         # directories to be removed by `dbt clean`
 # continue to be built as views. These settings can be overridden in the individual model files
 # using the `{{ config(...) }}` macro.
 
-
+models:
+  chicago_taxi_coverage:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

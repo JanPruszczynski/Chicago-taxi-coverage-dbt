@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: chicago_taxi_raw
+    description: "Raw layer. One-off extract from bigquery-public-data.chicago_taxi_trips.taxi_trips, created in the BigQuery console (see setup/01_extract_raw_trips.sql). Not built or changed by dbt."
+    database: lucky-wonder-509711-c4
+    schema: chicago_taxi_raw
+    tables:
+      - name: taxi_trips_2019_2023
+        description: "Taxi trips starting 2019-01-01 to 2023-12-31, 15 columns. unique_key and taxi_id replaced by FARM_FINGERPRINT integers (trip_key, taxi_key) to save storage. Contains 4,350,424 exact duplicate rows, removed in stg_trips."
+        columns:
+          - name: trip_key
+            description: "FARM_FINGERPRINT of the original unique_key. Not unique in this table because of duplicate rows."
+            data_tests:
+              - not_null
+          - name: trip_start_timestamp
+            description: "Trip start, rounded by the city to 15 minutes."
+            data_tests:
+              - not_null
