@@ -95,9 +95,11 @@ Power BI never reads the raw table or the 15-million-row fact table. It imports 
 
 <!-- Jan: add the two page screenshots here. -->
 [Coverage page]
+<img width="1920" height="1080" alt="Chicago taxi trips Coverage Page" src="https://github.com/user-attachments/assets/2df18e3c-2d78-445f-bed3-c381f24fce30" />
 [Economics page]
+<img width="1920" height="1080" alt="Chicago taxi trips Economics Page" src="https://github.com/user-attachments/assets/64a3f425-6f18-41c0-b090-ecb46e81de7b" />
 
-<!-- Jan: export the two pages to PDF and add the file to powerbi/. -->
+A PDF of the pages is in [Chicago taxi trips.pdf](https://github.com/user-attachments/files/36291511/Chicago.taxi.trips.pdf)
 
 **Coverage.** A header with the question and a one-line answer, four tiles (pickups per day, pickups per 1,000 residents, active taxis, share of the three busiest areas), pickups by hour of day for 2019 and 2023, a table of areas sorted least served first, and a map of the 77 community areas. A dropdown switches the map between coverage in 2023 and the change since 2019. The map is shaded by rank, so each of the 77 areas has its own shade, and hovering shows the real values. Clicking an area filters the hour chart and the table; the tiles always show all of Chicago.
 
