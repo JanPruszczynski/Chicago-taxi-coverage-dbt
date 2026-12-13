@@ -1,0 +1,71 @@
+version: 2
+
+models:
+  - name: dim_community_area
+    description: "Chicago's 77 community areas with ACS 2019-2023 population, plus an unknown member (area 0) for trips without a recorded area."
+    columns:
+      - name: area_number
+        description: "Community area number, 1 to 77. 0 is the unknown member (UNKNOWN AREA, no population)."
+        data_tests:
+          - unique
+          - not_null
+      - name: community_name
+        description: "Community area name in capitals, as the city writes it."
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_company
+    description: "One row per cleaned taxi company name, from the company_mapping seed."
+    columns:
+      - name: company_name
+        description: "Cleaned company name. Joins to fct_trips.company_name."
+        data_tests:
+          - unique
+          - not_null
+      - name: company_type
+        description: "fleet or affiliation, individual owner, or other."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['fleet or affiliation', 'individual owner', 'other']
+
+  - name: fct_trips
+    description: "One row per taxi trip (matched months of 2019 and 2023), with keys to dim_community_area and dim_company. Built as a table."
+    columns:
+      - name: trip_key
+        description: "Unique trip identifier (FARM_FINGERPRINT of the original unique_key)."
+        data_tests:
+          - unique
+          - not_null
+      - name: trip_year
+        description: "Year the trip started: 2019 or 2023."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [2019, 2023]
+                quote: false
+      - name: pickup_area_number
+        description: "Community area where the trip started, 1 to 77. 0 when the city did not record it (unknown member)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_community_area')
+                field: area_number
+      - name: dropoff_area_number
+        description: "Community area where the trip ended, 1 to 77. 0 when not recorded."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_community_area')
+                field: area_number
+      - name: company_name
+        description: "Cleaned taxi company name. Joins to dim_company."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_name
