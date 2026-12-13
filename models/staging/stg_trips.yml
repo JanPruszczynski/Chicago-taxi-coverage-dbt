@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: stg_trips
+    description: "One row per taxi trip, deduplicated, limited to the matched months of 2019 and 2023 (Jan to Jun, Aug, Sep) with six broken days removed. Adds flags for economics validity and tip measurability. Built as a view."
+    columns:
+      - name: trip_key
+        description: "Trip identifier (FARM_FINGERPRINT of the original unique_key). Unique here because duplicates are removed in this model."
+        data_tests:
+          - unique
+          - not_null
+      - name: trip_year
+        description: "Year the trip started: 2019 or 2023."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [2019, 2023]
+                quote: false
+      - name: pickup_area_number
+        description: "Chicago community area (1 to 77) where the trip started. NULL when the city did not record it; shown as Unknown area in reporting."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('community_areas')
+                field: area_number
+      - name: company_raw
+        description: "Taxi company name exactly as in the source. Not cleaned: the cleaned name comes from the company_mapping seed in fct_trips."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('company_mapping')
+                field: company_raw
+      - name: is_valid_for_economics
+        description: "TRUE when fare, duration, distance and payment type can be trusted for fare and earnings measures. FALSE trips still count as pickups."
+        data_tests:
+          - not_null
+      - name: is_tip_measurable
+        description: "TRUE for Credit Card and Mobile payments, the only payment types where tips are recorded."
+        data_tests:
+          - not_null
