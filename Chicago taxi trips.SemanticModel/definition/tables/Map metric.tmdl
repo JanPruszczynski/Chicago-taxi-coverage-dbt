@@ -1,0 +1,48 @@
+table 'Map metric'
+	lineageTag: 8ec05179-2190-4f8f-8323-2cba3df9821b
+
+	column 'Map metric'
+		lineageTag: 10078025-548e-492b-99f5-ee6a86c35ad2
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Map metric Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Map metric Fields'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Map metric Fields'
+		isHidden
+		lineageTag: bd6b20ed-a3a4-4630-85df-336346874ea4
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Map metric Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Map metric Order'
+		isHidden
+		formatString: 0
+		lineageTag: daa20476-3e71-4b9a-be7c-2a2ccee75016
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Map metric' = calculated
+		mode: import
+		source =
+				{
+				    ("Coverage 2023 (rank, 1 = least served)", NAMEOF('Measures Table'[Coverage rank 2023]), 0),
+				    ("Change since 2019 (rank, 1 = largest fall)", NAMEOF('Measures Table'[Coverage change rank]), 1)
+				}
+
+	annotation PBI_Id = e26b83c67cea4dcd9beb864c6dd54c5c
+

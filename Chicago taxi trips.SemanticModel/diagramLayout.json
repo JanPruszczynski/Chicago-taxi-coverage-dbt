@@ -1,0 +1,113 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 185,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 929.38305001469371,
+            "y": 67.5
+          },
+          "nodeIndex": "agg_taxis_area_year",
+          "nodeLineageTag": "8a6fc39f-5065-45c5-bc69-8f440cad4989",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 95.201561193185341,
+            "y": 81.5
+          },
+          "nodeIndex": "agg_taxis_year",
+          "nodeLineageTag": "5b7dc3f1-7bb6-46fc-b49f-76107e628f58",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 507,
+            "y": 73.5
+          },
+          "nodeIndex": "agg_trips_area_hour",
+          "nodeLineageTag": "17b63d87-46a0-4cd9-a11c-917152d04aa0",
+          "size": {
+            "height": 428,
+            "width": 292
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 924.38305001469371,
+            "y": 430.5
+          },
+          "nodeIndex": "dim_community_area",
+          "nodeLineageTag": "2cdffbd9-2c3c-410b-915a-99dd35c52672",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 176.38305001469371,
+            "y": 417.5
+          },
+          "nodeIndex": "dim_date",
+          "nodeLineageTag": "a16ccf8e-3a2b-4b6a-8ea8-410dd14cc9c0",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1179.1814888215083,
+            "y": 231.5
+          },
+          "nodeIndex": "Measures Table",
+          "nodeLineageTag": "31880567-e935-4ba9-8d9d-fe5ee6bccf1d",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1246.9799276283229,
+            "y": 93.5
+          },
+          "nodeIndex": "Map metric",
+          "nodeLineageTag": "8ec05179-2190-4f8f-8323-2cba3df9821b",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

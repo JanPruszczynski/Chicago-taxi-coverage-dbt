@@ -1,0 +1,42 @@
+table dim_community_area
+	lineageTag: 2cdffbd9-2c3c-410b-915a-99dd35c52672
+
+	column area_number
+		dataType: int64
+		formatString: 0
+		lineageTag: ea6aa364-2775-45b7-913a-c949651cdc91
+		summarizeBy: none
+		sourceColumn: area_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column community_name
+		dataType: string
+		lineageTag: 50e15a2e-eae1-4892-b9a2-2167944245de
+		summarizeBy: none
+		sourceColumn: community_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_population
+		dataType: int64
+		formatString: 0
+		lineageTag: 80757df6-431b-41b1-adb0-929bcc98b349
+		summarizeBy: sum
+		sourceColumn: total_population
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_community_area = m
+		mode: import
+		source =
+				let
+				  Source = GoogleBigQuery.Database([UseStorageApi = null, ConnectionTimeout = null, CommandTimeout = null, BillingProject = "lucky-wonder-509711-c4"]),
+				  #"Navigation 1" = Source{[Name = "lucky-wonder-509711-c4"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "analytics", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "dim_community_area", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

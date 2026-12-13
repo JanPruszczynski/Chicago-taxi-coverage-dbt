@@ -1,0 +1,25 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["agg_taxis_area_year","agg_taxis_year","agg_trips_area_hour","dim_community_area","dim_date"]
+
+annotation PBI_ProTooling = ["DevMode","MCP-PBIModeling"]
+
+ref table agg_taxis_area_year
+ref table agg_taxis_year
+ref table agg_trips_area_hour
+ref table dim_community_area
+ref table dim_date
+ref table 'Measures Table'
+ref table 'Map metric'
+
+ref cultureInfo en-US
+

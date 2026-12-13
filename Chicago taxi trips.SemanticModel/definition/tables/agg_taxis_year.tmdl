@@ -1,0 +1,34 @@
+table agg_taxis_year
+	lineageTag: 5b7dc3f1-7bb6-46fc-b49f-76107e628f58
+
+	column trip_year
+		dataType: int64
+		formatString: 0
+		lineageTag: 5a98f8a3-f3bc-4b3d-9a05-ccc93e2a86af
+		summarizeBy: sum
+		sourceColumn: trip_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column active_taxis
+		dataType: int64
+		formatString: 0
+		lineageTag: d99a002b-03bb-4152-baab-deeac2692a5c
+		summarizeBy: sum
+		sourceColumn: active_taxis
+
+		annotation SummarizationSetBy = Automatic
+
+	partition agg_taxis_year = m
+		mode: import
+		source =
+				let
+				  Source = GoogleBigQuery.Database([UseStorageApi = null, ConnectionTimeout = null, CommandTimeout = null, BillingProject = "lucky-wonder-509711-c4"]),
+				  #"Navigation 1" = Source{[Name = "lucky-wonder-509711-c4"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "analytics", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "agg_taxis_year", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

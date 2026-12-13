@@ -1,0 +1,79 @@
+table dim_date
+	lineageTag: a16ccf8e-3a2b-4b6a-8ea8-410dd14cc9c0
+
+	column date_day
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 357beaa9-6fc3-45b8-bbda-40db2cae9872
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 57ce0d3c-d47c-4275-b8b7-b163b3542125
+		summarizeBy: none
+		sourceColumn: year_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 26df5ca4-df9a-44b7-a8c8-8f214942ff9e
+		summarizeBy: none
+		sourceColumn: month_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_name
+		dataType: string
+		lineageTag: aa2b0210-91a1-45db-b799-d56b1341c65c
+		summarizeBy: none
+		sourceColumn: month_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_of_week_number
+		dataType: int64
+		formatString: 0
+		lineageTag: fec1b527-3c9e-40d9-915f-4dbe4d5a84c4
+		summarizeBy: none
+		sourceColumn: day_of_week_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_name
+		dataType: string
+		lineageTag: a923e07a-8157-4ab1-bf16-5a01a0f369f9
+		summarizeBy: none
+		sourceColumn: day_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_weekend
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: a381dfd8-b305-4491-984e-867bfead5a22
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				  Source = GoogleBigQuery.Database([UseStorageApi = null, ConnectionTimeout = null, CommandTimeout = null, BillingProject = "lucky-wonder-509711-c4"]),
+				  #"Navigation 1" = Source{[Name = "lucky-wonder-509711-c4"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "analytics", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "dim_date", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,120 @@
+table agg_trips_area_hour
+	lineageTag: 17b63d87-46a0-4cd9-a11c-917152d04aa0
+
+	column trip_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 71780706-b16a-43ab-94ac-cac3db5242c6
+		summarizeBy: none
+		sourceColumn: trip_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column trip_year
+		dataType: int64
+		formatString: 0
+		lineageTag: ffeeae2d-2f02-4089-a9ed-b4c68fa5434e
+		summarizeBy: sum
+		sourceColumn: trip_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_hour
+		dataType: int64
+		formatString: 0
+		lineageTag: 9a938aac-d4b2-4546-96d5-240d646833a8
+		summarizeBy: sum
+		sourceColumn: trip_hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_area_number
+		dataType: int64
+		formatString: 0
+		lineageTag: c096ae3c-49d2-4906-ad68-3d2bbb2175c9
+		summarizeBy: none
+		sourceColumn: pickup_area_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column trips
+		dataType: int64
+		formatString: 0
+		lineageTag: 1e19311e-ae4a-4a6e-8db6-1dafc7483b22
+		summarizeBy: sum
+		sourceColumn: trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_trips
+		dataType: int64
+		formatString: 0
+		lineageTag: 87602159-7e63-4ff7-a9db-7dc6daf0e286
+		summarizeBy: sum
+		sourceColumn: valid_trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_fare
+		dataType: double
+		lineageTag: 116a0dd5-dfc9-4af9-b5b0-28bbb3351efe
+		summarizeBy: sum
+		sourceColumn: valid_fare
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column valid_seconds
+		dataType: int64
+		formatString: 0
+		lineageTag: a0c32f1e-53ec-4e19-9b97-04a20766c997
+		summarizeBy: sum
+		sourceColumn: valid_seconds
+
+		annotation SummarizationSetBy = Automatic
+
+	column tip_trips
+		dataType: int64
+		formatString: 0
+		lineageTag: 0e75dd7b-84ec-4b73-b143-1e0a15a14dff
+		summarizeBy: sum
+		sourceColumn: tip_trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column tip_trip_fare
+		dataType: double
+		lineageTag: 6ae1cc22-49e4-4409-b45d-d78662255c50
+		summarizeBy: sum
+		sourceColumn: tip_trip_fare
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column tip_amount
+		dataType: double
+		lineageTag: 0b7371d6-f926-4ac5-9f4f-147f97c29ceb
+		summarizeBy: sum
+		sourceColumn: tip_amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition agg_trips_area_hour = m
+		mode: import
+		source =
+				let
+				  Source = GoogleBigQuery.Database([UseStorageApi = null, ConnectionTimeout = null, CommandTimeout = null, BillingProject = "lucky-wonder-509711-c4"]),
+				  #"Navigation 1" = Source{[Name = "lucky-wonder-509711-c4"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "analytics", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "agg_trips_area_hour", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

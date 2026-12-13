@@ -1,0 +1,43 @@
+table agg_taxis_area_year
+	lineageTag: 8a6fc39f-5065-45c5-bc69-8f440cad4989
+
+	column trip_year
+		dataType: int64
+		formatString: 0
+		lineageTag: 0e61f8d4-0424-43ba-aba2-b4039804bff5
+		summarizeBy: sum
+		sourceColumn: trip_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_area_number
+		dataType: int64
+		formatString: 0
+		lineageTag: bd21cc41-e460-46cb-8e93-7a27f131dc88
+		summarizeBy: none
+		sourceColumn: pickup_area_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column active_taxis
+		dataType: int64
+		formatString: 0
+		lineageTag: 2957bb32-d6a2-40cb-8f8f-c5ada604927f
+		summarizeBy: sum
+		sourceColumn: active_taxis
+
+		annotation SummarizationSetBy = Automatic
+
+	partition agg_taxis_area_year = m
+		mode: import
+		source =
+				let
+				  Source = GoogleBigQuery.Database([UseStorageApi = null, ConnectionTimeout = null, CommandTimeout = null, BillingProject = "lucky-wonder-509711-c4"]),
+				  #"Navigation 1" = Source{[Name = "lucky-wonder-509711-c4"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "analytics", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "agg_taxis_area_year", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,12 @@
+relationship 5c18e876-5dd1-ad82-294d-68215f4862de
+	fromColumn: agg_trips_area_hour.trip_date
+	toColumn: dim_date.date_day
+
+relationship 3f804969-dbe9-0138-167d-8a3191e88f35
+	fromColumn: agg_trips_area_hour.pickup_area_number
+	toColumn: dim_community_area.area_number
+
+relationship 0912e26b-5fac-e9de-2bb1-871b46b746fe
+	fromColumn: agg_taxis_area_year.pickup_area_number
+	toColumn: dim_community_area.area_number
+
