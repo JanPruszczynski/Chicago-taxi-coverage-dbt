@@ -69,3 +69,64 @@ models:
               arguments:
                 to: ref('dim_company')
                 field: company_name
+  
+  - name: dim_date
+    description: "One row per valid day: 239 in 2019 and 239 in 2023 (matched months, broken days removed). Denominator for per-day measures. Not a continuous calendar."
+    columns:
+      - name: date_day
+        description: "Calendar date of a valid day."
+        data_tests:
+          - unique
+          - not_null
+
+  - name: agg_trips_area_hour
+    description: "Trips and pre-summed fare, seconds and tips per date, hour and pickup area. The main table imported into Power BI; ratios are built in DAX from these sums."
+    columns:
+      - name: trip_date
+        description: "Date the trips started. Joins to dim_date."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: pickup_area_number
+        description: "Community area where the trips started, 1 to 77, or 0 for unknown. Joins to dim_community_area."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_community_area')
+                field: area_number
+      - name: trips
+        description: "Number of trips (all trips, valid or not, count as pickups)."
+        data_tests:
+          - not_null
+
+  - name: agg_taxis_area_year
+    description: "Number of distinct taxis with at least one pickup in each area, per year. Distinct counts cannot be summed across areas; use agg_taxis_year for city totals."
+    columns:
+      - name: pickup_area_number
+        description: "Community area, 1 to 77, or 0 for unknown. Joins to dim_community_area."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_community_area')
+                field: area_number
+      - name: trip_year
+        description: "Year: 2019 or 2023."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [2019, 2023]
+                quote: false
+
+  - name: agg_taxis_year
+    description: "Number of distinct taxis active anywhere in the city, per year."
+    columns:
+      - name: trip_year
+        description: "Year: 2019 or 2023. One row per year."
+        data_tests:
+          - unique
+          - accepted_values:
+              arguments:
+                values: [2019, 2023]
+                quote: false
