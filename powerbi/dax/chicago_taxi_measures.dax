@@ -1,0 +1,540 @@
+// Chicago Taxi Coverage: all 46 measures in 'Measures Table', exported from the Power BI model.
+// Folders: Coverage (18), Economics (16), HTML (12). Each measure is preceded by its description.
+// The HTML measures return HTML text for the HTML Content custom visual. Every number in them is
+// formatted with FORMAT(..., "en-US") so the output does not depend on the computer's locale.
+
+// ======== COVERAGE ========
+
+// ---- Trips  [folder: Coverage, format: #,0]
+// All taxi pickups, valid or not. Every trip counts as a pickup.
+[Trips] =
+    SUM ( agg_trips_area_hour[trips] )
+
+// ---- Valid days  [folder: Coverage, format: #,0]
+// Number of valid days in the current filter: 239 per year (matched months, broken days removed).
+[Valid days] =
+    COUNTROWS ( dim_date )
+
+// ---- Trips per day  [folder: Coverage, format: #,0.0]
+// Average pickups per valid day. Uses valid days as the denominator, so areas and hours are compared
+// on the same 239-day base.
+[Trips per day] =
+    DIVIDE ( [Trips], [Valid days] )
+
+// ---- Trips per day 2019  [folder: Coverage, format: #,0.0]
+// Average pickups per valid day in 2019 (matched months).
+[Trips per day 2019] =
+    CALCULATE ( [Trips per day], dim_date[year_number] = 2019 )
+
+// ---- Trips per day 2023  [folder: Coverage, format: #,0.0]
+// Average pickups per valid day in 2023 (matched months).
+[Trips per day 2023] =
+    CALCULATE ( [Trips per day], dim_date[year_number] = 2023 )
+
+// ---- Trips per day change %  [folder: Coverage, format: 0.0%]
+// Change in average pickups per day, 2023 vs 2019.
+[Trips per day change %] =
+    DIVIDE ( [Trips per day 2023] - [Trips per day 2019], [Trips per day 2019] )
+
+// ---- Population  [folder: Coverage, format: #,0]
+// Residents (ACS 2019-2023 estimate) of the community areas in the current filter. The unknown area
+// (0) has no population.
+[Population] =
+    SUM ( dim_community_area[total_population] )
+
+// ---- Trips per 1,000 residents per day 2019  [folder: Coverage, format: #,0.0]
+// Pickups per valid day per 1,000 residents in 2019. Excludes trips with unknown pickup area, because
+// they have no population to divide by.
+[Trips per 1,000 residents per day 2019] =
+    VAR TripsPerDay =
+        CALCULATE (
+            [Trips per day],
+            dim_date[year_number] = 2019,
+            KEEPFILTERS ( dim_community_area[area_number] <> 0 )
+        )
+    RETURN
+        DIVIDE ( TripsPerDay, [Population] ) * 1000
+
+// ---- Trips per 1,000 residents per day 2023  [folder: Coverage, format: #,0.0]
+// Pickups per valid day per 1,000 residents in 2023. Excludes trips with unknown pickup area, because
+// they have no population to divide by.
+[Trips per 1,000 residents per day 2023] =
+    VAR TripsPerDay =
+        CALCULATE (
+            [Trips per day],
+            dim_date[year_number] = 2023,
+            KEEPFILTERS ( dim_community_area[area_number] <> 0 )
+        )
+    RETURN
+        DIVIDE ( TripsPerDay, [Population] ) * 1000
+
+// ---- Trips per 1,000 residents change %  [folder: Coverage, format: 0.0%]
+// Change in pickups per 1,000 residents per day, 2023 vs 2019.
+[Trips per 1,000 residents change %] =
+    DIVIDE ( [Trips per 1,000 residents per day 2023] - [Trips per 1,000 residents per day 2019], [Trips per 1,000 residents per day 2019] )
+
+// ---- Active taxis 2019  [folder: Coverage, format: #,0]
+// Distinct taxis with at least one pickup in 2019. For one area: taxis that picked up there. With no
+// area filter: city total from agg_taxis_year. Blank for a selection of several areas, because
+// distinct counts cannot be added.
+[Active taxis 2019] =
+    VAR AreaTaxis =
+        CALCULATE ( SUM ( agg_taxis_area_year[active_taxis] ), agg_taxis_area_year[trip_year] = 2019 )
+    VAR CityTaxis =
+        CALCULATE ( SUM ( agg_taxis_year[active_taxis] ), agg_taxis_year[trip_year] = 2019 )
+    RETURN
+        SWITCH (
+            TRUE (),
+            HASONEVALUE ( dim_community_area[area_number] ), AreaTaxis,
+            NOT ISFILTERED ( dim_community_area ), CityTaxis,
+            BLANK ()
+        )
+
+// ---- Active taxis 2023  [folder: Coverage, format: #,0]
+// Distinct taxis with at least one pickup in 2023. For one area: taxis that picked up there. With no
+// area filter: city total from agg_taxis_year. Blank for a selection of several areas, because
+// distinct counts cannot be added.
+[Active taxis 2023] =
+    VAR AreaTaxis =
+        CALCULATE ( SUM ( agg_taxis_area_year[active_taxis] ), agg_taxis_area_year[trip_year] = 2023 )
+    VAR CityTaxis =
+        CALCULATE ( SUM ( agg_taxis_year[active_taxis] ), agg_taxis_year[trip_year] = 2023 )
+    RETURN
+        SWITCH (
+            TRUE (),
+            HASONEVALUE ( dim_community_area[area_number] ), AreaTaxis,
+            NOT ISFILTERED ( dim_community_area ), CityTaxis,
+            BLANK ()
+        )
+
+// ---- Active taxis change %  [folder: Coverage, format: 0.0%]
+// Change in distinct active taxis, 2023 vs 2019.
+[Active taxis change %] =
+    DIVIDE ( [Active taxis 2023] - [Active taxis 2019], [Active taxis 2019] )
+
+// ---- Top 3 area share 2023  [folder: Coverage, format: 0.0%]
+// Share of all 2023 pickups made in the three areas with the most pickups in 2023 (Near North Side,
+// O'Hare, Loop). Ignores area filters.
+[Top 3 area share 2023] =
+    CALCULATE (
+        VAR Top3 =
+            TOPN ( 3, FILTER ( VALUES ( dim_community_area[area_number] ), dim_community_area[area_number] <> 0 ), [Trips per day 2023] )
+        RETURN
+            DIVIDE ( CALCULATE ( [Trips per day 2023], Top3 ), [Trips per day 2023] ),
+        REMOVEFILTERS ( dim_community_area )
+    )
+
+// ---- Top 3 area share 2019  [folder: Coverage, format: 0.0%]
+// Share of all 2019 pickups made in the same three areas (the busiest of 2023). Ignores area filters.
+[Top 3 area share 2019] =
+    CALCULATE (
+        VAR Top3 =
+            TOPN ( 3, FILTER ( VALUES ( dim_community_area[area_number] ), dim_community_area[area_number] <> 0 ), [Trips per day 2023] )
+        RETURN
+            DIVIDE ( CALCULATE ( [Trips per day 2019], Top3 ), [Trips per day 2019] ),
+        REMOVEFILTERS ( dim_community_area )
+    )
+
+// ---- Unknown area share 2019  [folder: Coverage, format: 0.0%]
+// Share of 2019 trips with no recorded pickup area (area 0).
+[Unknown area share 2019] =
+    DIVIDE (
+        CALCULATE ( [Trips], dim_date[year_number] = 2019, REMOVEFILTERS ( dim_community_area ), dim_community_area[area_number] = 0 ),
+        CALCULATE ( [Trips], dim_date[year_number] = 2019, REMOVEFILTERS ( dim_community_area ) )
+    )
+
+// ---- Unknown area share 2023  [folder: Coverage, format: 0.0%]
+// Share of 2023 trips with no recorded pickup area (area 0).
+[Unknown area share 2023] =
+    DIVIDE (
+        CALCULATE ( [Trips], dim_date[year_number] = 2023, REMOVEFILTERS ( dim_community_area ), dim_community_area[area_number] = 0 ),
+        CALCULATE ( [Trips], dim_date[year_number] = 2023, REMOVEFILTERS ( dim_community_area ) )
+    )
+
+// ---- Areas with higher coverage  [folder: Coverage, format: 0]
+// Number of community areas (of 77) with more pickups per 1,000 residents per day in 2023 than in
+// 2019. Ignores area filters.
+[Areas with higher coverage] =
+    CALCULATE (
+        COUNTROWS (
+            FILTER (
+                VALUES ( dim_community_area[area_number] ),
+                dim_community_area[area_number] <> 0 && [Trips per 1,000 residents change %] > 0
+            )
+        ),
+        REMOVEFILTERS ( dim_community_area )
+    )
+
+// ======== ECONOMICS ========
+
+// ---- Fare per trip  [folder: Economics, format: $#,0.00]
+// Average metered fare per valid trip (excludes tips, tolls and extras).
+[Fare per trip] =
+    DIVIDE (
+        SUM ( agg_trips_area_hour[valid_fare] ),
+        SUM ( agg_trips_area_hour[valid_trips] )
+    )
+
+// ---- Avg trip minutes  [folder: Economics, format: 0.0]
+// Average trip duration in minutes, valid trips only.
+[Avg trip minutes] =
+    DIVIDE (
+        SUM ( agg_trips_area_hour[valid_seconds] ),
+        SUM ( agg_trips_area_hour[valid_trips] )
+    ) / 60
+
+// ---- Earnings per hour  [folder: Economics, format: $#,0.00]
+// Metered fare per hour of passenger time. Overstates real driver earnings, because time spent driving
+// empty is not recorded.
+[Earnings per hour] =
+    DIVIDE (
+        SUM ( agg_trips_area_hour[valid_fare] ),
+        SUM ( agg_trips_area_hour[valid_seconds] )
+    ) * 3600
+
+// ---- Tip rate  [folder: Economics, format: 0.0%]
+// Tips as a share of fare, card and mobile trips only (cash tips are not recorded).
+[Tip rate] =
+    DIVIDE (
+        SUM ( agg_trips_area_hour[tip_amount] ),
+        SUM ( agg_trips_area_hour[tip_trip_fare] )
+    )
+
+// ---- Fare per trip 2019  [folder: Economics, format: $#,0.00]
+// Average metered fare per valid trip in 2019 (matched months).
+[Fare per trip 2019] =
+    CALCULATE ( [Fare per trip], dim_date[year_number] = 2019 )
+
+// ---- Fare per trip 2023  [folder: Economics, format: $#,0.00]
+// Average metered fare per valid trip in 2023 (matched months).
+[Fare per trip 2023] =
+    CALCULATE ( [Fare per trip], dim_date[year_number] = 2023 )
+
+// ---- Fare per trip change %  [folder: Economics, format: 0.0%]
+// Change in average fare per valid trip, 2023 vs 2019. Includes any fare-rate and inflation changes.
+[Fare per trip change %] =
+    DIVIDE ( [Fare per trip 2023] - [Fare per trip 2019], [Fare per trip 2019] )
+
+// ---- Avg trip minutes 2019  [folder: Economics, format: 0.0]
+// Average trip duration in minutes, valid trips, 2019 (matched months).
+[Avg trip minutes 2019] =
+    CALCULATE ( [Avg trip minutes], dim_date[year_number] = 2019 )
+
+// ---- Avg trip minutes 2023  [folder: Economics, format: 0.0]
+// Average trip duration in minutes, valid trips, 2023 (matched months).
+[Avg trip minutes 2023] =
+    CALCULATE ( [Avg trip minutes], dim_date[year_number] = 2023 )
+
+// ---- Avg trip minutes change %  [folder: Economics, format: 0.0%]
+// Change in average trip duration, 2023 vs 2019.
+[Avg trip minutes change %] =
+    DIVIDE ( [Avg trip minutes 2023] - [Avg trip minutes 2019], [Avg trip minutes 2019] )
+
+// ---- Earnings per hour 2019  [folder: Economics, format: $#,0.00]
+// Metered fare per hour of passenger time, 2019 (matched months).
+[Earnings per hour 2019] =
+    CALCULATE ( [Earnings per hour], dim_date[year_number] = 2019 )
+
+// ---- Earnings per hour 2023  [folder: Economics, format: $#,0.00]
+// Metered fare per hour of passenger time, 2023 (matched months).
+[Earnings per hour 2023] =
+    CALCULATE ( [Earnings per hour], dim_date[year_number] = 2023 )
+
+// ---- Earnings per hour change %  [folder: Economics, format: 0.0%]
+// Change in fare per hour of passenger time, 2023 vs 2019. Includes any fare-rate and inflation
+// changes.
+[Earnings per hour change %] =
+    DIVIDE ( [Earnings per hour 2023] - [Earnings per hour 2019], [Earnings per hour 2019] )
+
+// ---- Tip rate 2019  [folder: Economics, format: 0.0%]
+// Tips as a share of fare, card and mobile trips, 2019 (matched months).
+[Tip rate 2019] =
+    CALCULATE ( [Tip rate], dim_date[year_number] = 2019 )
+
+// ---- Tip rate 2023  [folder: Economics, format: 0.0%]
+// Tips as a share of fare, card and mobile trips, 2023 (matched months).
+[Tip rate 2023] =
+    CALCULATE ( [Tip rate], dim_date[year_number] = 2023 )
+
+// ---- Tip rate change pp  [folder: Economics, format: 0.0 "pp"]
+// Change in tip rate in percentage points, 2023 vs 2019.
+[Tip rate change pp] =
+    ( [Tip rate 2023] - [Tip rate 2019] ) * 100
+
+// ======== HTML ========
+
+// ---- HTML Coverage Header  [folder: HTML]
+// HTML for the Coverage page header: question and verdict sentence. All Chicago, ignores area filters.
+// Shown in an HTML Content visual.
+[HTML Coverage Header] =
+    VAR Chg = CALCULATE ( [Trips per day change %], REMOVEFILTERS ( dim_community_area ) )
+    VAR Top3 = [Top 3 area share 2023]
+    VAR OHare =
+        DIVIDE (
+            CALCULATE ( [Trips per day 2023], REMOVEFILTERS ( dim_community_area ), dim_community_area[area_number] = 76 ),
+            CALCULATE ( [Trips per day 2023], REMOVEFILTERS ( dim_community_area ) )
+        )
+    RETURN
+        "<div style='font-family:Segoe UI,sans-serif;padding:2px 4px;'>"
+            & "<div style='font-size:22px;font-weight:600;color:#F2F4FF;'>Which neighbourhoods are underserved by taxis?</div>"
+            & "<div style='font-size:13px;color:#A9AECF;margin-top:6px;'>All Chicago · Taxi pickups fell "
+            & FORMAT ( ABS ( Chg ), "0%", "en-US" )
+            & " from 2019 to 2023; three areas take "
+            & FORMAT ( Top3, "0%", "en-US" )
+            & " of what is left, and O'Hare alone "
+            & FORMAT ( OHare, "0%", "en-US" )
+            & ".</div></div>"
+
+// ---- HTML Tile Trips per day  [folder: HTML]
+// HTML tile: pickups per day 2023 vs 2019 with change pill. All Chicago.
+[HTML Tile Trips per day] =
+    VAR V23 = CALCULATE ( [Trips per day 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR V19 = CALCULATE ( [Trips per day 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR Chg = DIVIDE ( V23 - V19, V19 )
+    VAR PillBg = IF ( Chg < 0, "#FF5C7033", "#3DD68C33" )
+    VAR PillFg = IF ( Chg < 0, "#FF8A99", "#7FE5B3" )
+    RETURN
+        "<div style='font-family:Segoe UI,sans-serif;color:#F2F4FF;padding:4px 8px;'>"
+            & "<div style='font-size:15px;font-weight:600;'>Taxi pickups per day</div>"
+            & "<div style='margin-top:10px;'><span style='font-size:34px;'>" & FORMAT ( V23, "#,0", "en-US" ) & "</span>"
+            & "<span style='font-size:15px;color:#A9AECF;'> / " & FORMAT ( V19, "#,0", "en-US" ) & " in 2019</span></div>"
+            & "<div style='margin-top:8px;'><span style='background:" & PillBg & ";color:" & PillFg & ";font-size:13px;padding:2px 8px;border-radius:4px;'>"
+            & IF ( Chg < 0, "−", "+" ) & FORMAT ( ABS ( Chg ), "0.0%", "en-US" ) & " vs 2019</span></div>"
+            & "<div style='margin-top:12px;font-size:12px;color:#A9AECF;'>Average per valid day, Jan to Jun, Aug and Sep</div></div>"
+
+// ---- HTML Tile Coverage per 1,000  [folder: HTML]
+// HTML tile: pickups per 1,000 residents per day 2023 vs 2019 with change pill. All Chicago, excludes
+// unknown area.
+[HTML Tile Coverage per 1,000] =
+    VAR V23 = CALCULATE ( [Trips per 1,000 residents per day 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR V19 = CALCULATE ( [Trips per 1,000 residents per day 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR Chg = DIVIDE ( V23 - V19, V19 )
+    VAR PillBg = IF ( Chg < 0, "#FF5C7033", "#3DD68C33" )
+    VAR PillFg = IF ( Chg < 0, "#FF8A99", "#7FE5B3" )
+    RETURN
+        "<div style='font-family:Segoe UI,sans-serif;color:#F2F4FF;padding:4px 8px;'>"
+            & "<div style='font-size:15px;font-weight:600;'>Pickups per 1,000 residents per day</div>"
+            & "<div style='margin-top:10px;'><span style='font-size:34px;'>" & FORMAT ( V23, "0.0", "en-US" ) & "</span>"
+            & "<span style='font-size:15px;color:#A9AECF;'> / " & FORMAT ( V19, "0.0", "en-US" ) & " in 2019</span></div>"
+            & "<div style='margin-top:8px;'><span style='background:" & PillBg & ";color:" & PillFg & ";font-size:13px;padding:2px 8px;border-radius:4px;'>"
+            & IF ( Chg < 0, "−", "+" ) & FORMAT ( ABS ( Chg ), "0.0%", "en-US" ) & " vs 2019</span></div>"
+            & "<div style='margin-top:12px;font-size:12px;color:#A9AECF;'>Excludes trips with no recorded pickup area ("
+            & FORMAT ( [Unknown area share 2023], "0.0%", "en-US" ) & " in 2023)</div></div>"
+
+// ---- HTML Tile Active taxis  [folder: HTML]
+// HTML tile: active taxis 2023 vs 2019 with change pill and pickups per taxi per day. All Chicago.
+[HTML Tile Active taxis] =
+    VAR V23 = CALCULATE ( [Active taxis 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR V19 = CALCULATE ( [Active taxis 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR Chg = DIVIDE ( V23 - V19, V19 )
+    VAR Per23 = DIVIDE ( CALCULATE ( [Trips per day 2023], REMOVEFILTERS ( dim_community_area ) ), V23 )
+    VAR Per19 = DIVIDE ( CALCULATE ( [Trips per day 2019], REMOVEFILTERS ( dim_community_area ) ), V19 )
+    VAR PillBg = IF ( Chg < 0, "#FF5C7033", "#3DD68C33" )
+    VAR PillFg = IF ( Chg < 0, "#FF8A99", "#7FE5B3" )
+    RETURN
+        "<div style='font-family:Segoe UI,sans-serif;color:#F2F4FF;padding:4px 8px;'>"
+            & "<div style='font-size:15px;font-weight:600;'>Active taxis</div>"
+            & "<div style='margin-top:10px;'><span style='font-size:34px;'>" & FORMAT ( V23, "#,0", "en-US" ) & "</span>"
+            & "<span style='font-size:15px;color:#A9AECF;'> / " & FORMAT ( V19, "#,0", "en-US" ) & " in 2019</span></div>"
+            & "<div style='margin-top:8px;'><span style='background:" & PillBg & ";color:" & PillFg & ";font-size:13px;padding:2px 8px;border-radius:4px;'>"
+            & IF ( Chg < 0, "−", "+" ) & FORMAT ( ABS ( Chg ), "0.0%", "en-US" ) & " vs 2019</span></div>"
+            & "<div style='margin-top:12px;font-size:12px;color:#A9AECF;'>Pickups per taxi per day: "
+            & FORMAT ( Per23, "0.0", "en-US" ) & " (" & FORMAT ( Per19, "0.0", "en-US" ) & " in 2019)</div></div>"
+
+// ---- HTML Tile Concentration  [folder: HTML]
+// HTML tile: share of pickups in the three busiest areas, 2023 vs 2019, change in percentage points
+// (neutral pill). Area names in the footnote are fixed text.
+[HTML Tile Concentration] =
+    VAR V23 = [Top 3 area share 2023]
+    VAR V19 = [Top 3 area share 2019]
+    VAR Pp = ( V23 - V19 ) * 100
+    RETURN
+        "<div style='font-family:Segoe UI,sans-serif;color:#F2F4FF;padding:4px 8px;'>"
+            & "<div style='font-size:15px;font-weight:600;'>Pickups in the three busiest areas</div>"
+            & "<div style='margin-top:10px;'><span style='font-size:34px;'>" & FORMAT ( V23, "0.0%", "en-US" ) & "</span>"
+            & "<span style='font-size:15px;color:#A9AECF;'> / " & FORMAT ( V19, "0.0%", "en-US" ) & " in 2019</span></div>"
+            & "<div style='margin-top:8px;'><span style='background:#2C2F55;color:#A9AECF;font-size:13px;padding:2px 8px;border-radius:4px;'>"
+            & IF ( Pp < 0, "−", "+" ) & FORMAT ( ABS ( Pp ), "0.0", "en-US" ) & " pp vs 2019</span></div>"
+            & "<div style='margin-top:12px;font-size:12px;color:#A9AECF;'>Near North Side, O'Hare and the Loop, share of all pickups</div></div>"
+
+// ---- HTML Coverage Takeaways  [folder: HTML]
+// HTML for the 'What this means' box on the Coverage page: findings with numbers from the measures,
+// plus source line. All Chicago.
+[HTML Coverage Takeaways] =
+    VAR T19 = CALCULATE ( [Trips per day 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR T23 = CALCULATE ( [Trips per day 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR X19 = CALCULATE ( [Active taxis 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR X23 = CALCULATE ( [Active taxis 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR LoopChg = CALCULATE ( [Trips per day change %], REMOVEFILTERS ( dim_community_area ), dim_community_area[area_number] = 32 )
+    VAR NnsChg = CALCULATE ( [Trips per day change %], REMOVEFILTERS ( dim_community_area ), dim_community_area[area_number] = 8 )
+    VAR OhChg = CALCULATE ( [Trips per day change %], REMOVEFILTERS ( dim_community_area ), dim_community_area[area_number] = 76 )
+    VAR OhShare = DIVIDE ( CALCULATE ( [Trips per day 2023], REMOVEFILTERS ( dim_community_area ), dim_community_area[area_number] = 76 ), T23 )
+    VAR Eng19 = CALCULATE ( [Trips per 1,000 residents per day 2019], REMOVEFILTERS ( dim_community_area ), dim_community_area[area_number] = 68 )
+    VAR Eng23 = CALCULATE ( [Trips per 1,000 residents per day 2023], REMOVEFILTERS ( dim_community_area ), dim_community_area[area_number] = 68 )
+    RETURN
+        "<div style='font-family:Segoe UI,sans-serif;color:#F2F4FF;padding:4px 8px;'>"
+            & "<div style='font-size:15px;font-weight:600;'>What this means</div>"
+            & "<div style='font-size:15px;line-height:1.55;margin-top:8px;'>"
+            & "Taxi pickups fell from " & FORMAT ( T19, "#,0", "en-US" ) & " to " & FORMAT ( T23, "#,0", "en-US" )
+            & " a day (−" & FORMAT ( ABS ( DIVIDE ( T23 - T19, T19 ) ), "0.0%", "en-US" ) & ") between 2019 and 2023, and active taxis from "
+            & FORMAT ( X19, "#,0", "en-US" ) & " to " & FORMAT ( X23, "#,0", "en-US" ) & ", so each remaining taxi made fewer pickups ("
+            & FORMAT ( DIVIDE ( T23, X23 ), "0.0", "en-US" ) & " a day instead of " & FORMAT ( DIVIDE ( T19, X19 ), "0.0", "en-US" ) & "). "
+            & "The fall was steepest downtown: the Loop lost " & FORMAT ( ABS ( LoopChg ), "0%", "en-US" ) & " of its pickups and Near North Side "
+            & FORMAT ( ABS ( NnsChg ), "0%", "en-US" ) & ", while O'Hare lost only " & FORMAT ( ABS ( OhChg ), "0%", "en-US" )
+            & " and now has " & FORMAT ( OhShare, "0%", "en-US" ) & " of all pickups. "
+            & "Per resident, " & [Areas with higher coverage] & " of 77 areas had more pickups in 2023, mostly on the South Side, but from very low levels "
+            & "(Englewood: " & FORMAT ( Eng19, "0.0", "en-US" ) & " to " & FORMAT ( Eng23, "0.0", "en-US" ) & " per 1,000 residents a day), "
+            & "and by about as much as better recording could explain: trips with no recorded pickup area fell from "
+            & FORMAT ( [Unknown area share 2019], "0.0%", "en-US" ) & " to " & FORMAT ( [Unknown area share 2023], "0.0%", "en-US" ) & ".</div>"
+            & "<div style='font-size:12px;color:#A9AECF;margin-top:10px;'>Source: City of Chicago taxi trips (BigQuery public dataset), "
+            & "Jan to Jun, Aug and Sep of 2019 and 2023, duplicates and six incomplete days removed. Population: ACS 2019 to 2023. Taxis only; ride-hail trips are not in the data.</div></div>"
+
+// ---- HTML Economics Header  [folder: HTML]
+// HTML header for the Economics page: the question plus a one-line answer comparing fare per hour with
+// a passenger in the least served areas (under 1 pickup per 1,000 residents a day) with all of
+// Chicago, 2023. Always all of Chicago.
+[HTML Economics Header] =
+    VAR LowAreas =
+            CALCULATETABLE (
+                FILTER ( VALUES ( dim_community_area[area_number] ), dim_community_area[area_number] <> 0 && [Trips per 1,000 residents per day 2023] < 1 ),
+                REMOVEFILTERS ( dim_community_area )
+            )
+        VAR LowE = CALCULATE ( [Earnings per hour 2023], REMOVEFILTERS ( dim_community_area ), LowAreas )
+        VAR CityE = CALCULATE ( [Earnings per hour 2023], REMOVEFILTERS ( dim_community_area ) )
+        RETURN
+            "<div style='font-family:Segoe UI,sans-serif;padding:2px 4px;'>"
+                & "<div style='font-size:22px;font-weight:600;color:#F2F4FF;'>Do drivers have a reason to avoid some areas?</div>"
+                & "<div style='font-size:13px;color:#A9AECF;margin-top:6px;'>Not on the meter: the "
+                & COUNTROWS ( LowAreas ) & " least served areas paid " & FORMAT ( LowE, "$#,0", "en-US" )
+                & " per hour with a passenger in 2023, against " & FORMAT ( CityE, "$#,0", "en-US" )
+                & " for all of Chicago. The empty drive to reach them is not in the data.</div></div>"
+
+// ---- HTML Tile Fare per trip  [folder: HTML]
+// HTML tile: average metered fare per valid trip, 2023 vs 2019, with a neutral change pill. Always all
+// of Chicago.
+[HTML Tile Fare per trip] =
+    VAR V23 = CALCULATE ( [Fare per trip 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR V19 = CALCULATE ( [Fare per trip 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR Chg = DIVIDE ( V23 - V19, V19 )
+    RETURN
+        "<div style='font-family:Segoe UI,sans-serif;color:#F2F4FF;padding:4px 8px;'>"
+            & "<div style='font-size:15px;font-weight:600;'>Fare per trip</div>"
+            & "<div style='margin-top:10px;'><span style='font-size:34px;'>" & FORMAT ( V23, "$#,0.00", "en-US" ) & "</span>"
+            & "<span style='font-size:15px;color:#A9AECF;'> / " & FORMAT ( V19, "$#,0.00", "en-US" ) & " in 2019</span></div>"
+            & "<div style='margin-top:8px;'><span style='background:#2C2F55;color:#A9AECF;font-size:13px;padding:2px 8px;border-radius:4px;'>"
+            & IF ( Chg < 0, "−", "+" ) & FORMAT ( ABS ( Chg ), "0.0%", "en-US" ) & " vs 2019</span></div>"
+            & "<div style='margin-top:12px;font-size:12px;color:#A9AECF;'>Metered fare before tips, tolls and extras. Meter rates did not change</div></div>"
+
+// ---- HTML Tile Trip minutes  [folder: HTML]
+// HTML tile: average minutes with a passenger per valid trip, 2023 vs 2019, with a neutral change
+// pill. Always all of Chicago.
+[HTML Tile Trip minutes] =
+    VAR V23 = CALCULATE ( [Avg trip minutes 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR V19 = CALCULATE ( [Avg trip minutes 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR Chg = DIVIDE ( V23 - V19, V19 )
+    RETURN
+        "<div style='font-family:Segoe UI,sans-serif;color:#F2F4FF;padding:4px 8px;'>"
+            & "<div style='font-size:15px;font-weight:600;'>Minutes per trip</div>"
+            & "<div style='margin-top:10px;'><span style='font-size:34px;'>" & FORMAT ( V23, "0.0", "en-US" ) & "</span>"
+            & "<span style='font-size:15px;color:#A9AECF;'> / " & FORMAT ( V19, "0.0", "en-US" ) & " in 2019</span></div>"
+            & "<div style='margin-top:8px;'><span style='background:#2C2F55;color:#A9AECF;font-size:13px;padding:2px 8px;border-radius:4px;'>"
+            & IF ( Chg < 0, "−", "+" ) & FORMAT ( ABS ( Chg ), "0.0%", "en-US" ) & " vs 2019</span></div>"
+            & "<div style='margin-top:12px;font-size:12px;color:#A9AECF;'>Average time with a passenger, valid trips only</div></div>"
+
+// ---- HTML Tile Earnings per hour  [folder: HTML]
+// HTML tile: metered fare per hour with a passenger, 2023 vs 2019, green or red pill from the driver's
+// view. Always all of Chicago.
+[HTML Tile Earnings per hour] =
+    VAR V23 = CALCULATE ( [Earnings per hour 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR V19 = CALCULATE ( [Earnings per hour 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR Chg = DIVIDE ( V23 - V19, V19 )
+    VAR PillBg = IF ( Chg < 0, "#FF5C7033", "#3DD68C33" )
+    VAR PillFg = IF ( Chg < 0, "#FF8A99", "#7FE5B3" )
+    RETURN
+        "<div style='font-family:Segoe UI,sans-serif;color:#F2F4FF;padding:4px 8px;'>"
+            & "<div style='font-size:15px;font-weight:600;'>Fare per hour with a passenger</div>"
+            & "<div style='margin-top:10px;'><span style='font-size:34px;'>" & FORMAT ( V23, "$#,0.00", "en-US" ) & "</span>"
+            & "<span style='font-size:15px;color:#A9AECF;'> / " & FORMAT ( V19, "$#,0.00", "en-US" ) & " in 2019</span></div>"
+            & "<div style='margin-top:8px;'><span style='background:" & PillBg & ";color:" & PillFg & ";font-size:13px;padding:2px 8px;border-radius:4px;'>"
+            & IF ( Chg < 0, "−", "+" ) & FORMAT ( ABS ( Chg ), "0.0%", "en-US" ) & " vs 2019</span></div>"
+            & "<div style='margin-top:12px;font-size:12px;color:#A9AECF;'>Overstates real earnings: empty driving is not recorded</div></div>"
+
+// ---- HTML Tile Tip rate  [folder: HTML]
+// HTML tile: tips as a share of fare (card and mobile trips), 2023 vs 2019 in percentage points, green
+// or red pill. Always all of Chicago.
+[HTML Tile Tip rate] =
+    VAR V23 = CALCULATE ( [Tip rate 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR V19 = CALCULATE ( [Tip rate 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR Pp = ( V23 - V19 ) * 100
+    VAR PillBg = IF ( Pp < 0, "#FF5C7033", "#3DD68C33" )
+    VAR PillFg = IF ( Pp < 0, "#FF8A99", "#7FE5B3" )
+    RETURN
+        "<div style='font-family:Segoe UI,sans-serif;color:#F2F4FF;padding:4px 8px;'>"
+            & "<div style='font-size:15px;font-weight:600;'>Tip rate</div>"
+            & "<div style='margin-top:10px;'><span style='font-size:34px;'>" & FORMAT ( V23, "0.0%", "en-US" ) & "</span>"
+            & "<span style='font-size:15px;color:#A9AECF;'> / " & FORMAT ( V19, "0.0%", "en-US" ) & " in 2019</span></div>"
+            & "<div style='margin-top:8px;'><span style='background:" & PillBg & ";color:" & PillFg & ";font-size:13px;padding:2px 8px;border-radius:4px;'>"
+            & IF ( Pp < 0, "−", "+" ) & FORMAT ( ABS ( Pp ), "0.0", "en-US" ) & " pp vs 2019</span></div>"
+            & "<div style='margin-top:12px;font-size:12px;color:#A9AECF;'>Tips as a share of fare. Card and mobile trips only; cash tips are not recorded</div></div>"
+
+// ---- HTML Economics Takeaways  [folder: HTML]
+// HTML 'What this means' box for the Economics page: fare, minutes and fare per hour changes, O'Hare
+// mix, fare per hour by coverage group (under 1 and 10+ pickups per 1,000 residents a day), lowest and
+// highest area, plus source line.
+[HTML Economics Takeaways] =
+    VAR F19 = CALCULATE ( [Fare per trip 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR F23 = CALCULATE ( [Fare per trip 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR M19 = CALCULATE ( [Avg trip minutes 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR M23 = CALCULATE ( [Avg trip minutes 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR E19 = CALCULATE ( [Earnings per hour 2019], REMOVEFILTERS ( dim_community_area ) )
+    VAR E23 = CALCULATE ( [Earnings per hour 2023], REMOVEFILTERS ( dim_community_area ) )
+    VAR OhShare =
+        DIVIDE (
+            CALCULATE ( [Trips per day 2023], REMOVEFILTERS ( dim_community_area ), dim_community_area[area_number] = 76 ),
+            CALCULATE ( [Trips per day 2023], REMOVEFILTERS ( dim_community_area ) )
+        )
+    VAR OhFare = CALCULATE ( [Fare per trip 2023], REMOVEFILTERS ( dim_community_area ), dim_community_area[area_number] = 76 )
+    VAR Areas =
+        CALCULATETABLE (
+            ADDCOLUMNS (
+                FILTER ( VALUES ( dim_community_area[area_number] ), dim_community_area[area_number] <> 0 ),
+                "@cov", [Trips per 1,000 residents per day 2023],
+                "@eph", [Earnings per hour 2023]
+            ),
+            REMOVEFILTERS ( dim_community_area )
+        )
+    VAR LowAreas = SELECTCOLUMNS ( FILTER ( Areas, [@cov] < 1 ), "a", dim_community_area[area_number] )
+    VAR HighAreas = SELECTCOLUMNS ( FILTER ( Areas, [@cov] >= 10 ), "a", dim_community_area[area_number] )
+    VAR LowE = CALCULATE ( [Earnings per hour 2023], REMOVEFILTERS ( dim_community_area ), TREATAS ( LowAreas, dim_community_area[area_number] ) )
+    VAR HighE = CALCULATE ( [Earnings per hour 2023], REMOVEFILTERS ( dim_community_area ), TREATAS ( HighAreas, dim_community_area[area_number] ) )
+    VAR MinRow = TOPN ( 1, Areas, [@eph], ASC )
+    VAR MaxRow = TOPN ( 1, Areas, [@eph], DESC )
+    VAR MinArea = MAXX ( MinRow, LOOKUPVALUE ( dim_community_area[community_name], dim_community_area[area_number], dim_community_area[area_number] ) )
+    VAR MaxArea = MAXX ( MaxRow, LOOKUPVALUE ( dim_community_area[community_name], dim_community_area[area_number], dim_community_area[area_number] ) )
+    VAR MinNames1 = SEARCH ( " ", MinArea, 1, 0 )
+    VAR MinNames2 = IF ( MinNames1 > 0, SEARCH ( " ", MinArea, MinNames1 + 1, 0 ), 0 )
+    VAR MinName = UPPER ( LEFT ( MinArea, 1 ) ) & LOWER ( MID ( MinArea, 2, IF ( MinNames1 > 0, MinNames1 - 1, 99 ) ) )
+        & IF ( MinNames1 > 0, UPPER ( MID ( MinArea, MinNames1 + 1, 1 ) ) & LOWER ( MID ( MinArea, MinNames1 + 2, IF ( MinNames2 > 0, MinNames2 - MinNames1 - 1, 99 ) ) ) )
+        & IF ( MinNames2 > 0, UPPER ( MID ( MinArea, MinNames2 + 1, 1 ) ) & LOWER ( MID ( MinArea, MinNames2 + 2, 99 ) ) )
+    VAR MaxNames1 = SEARCH ( " ", MaxArea, 1, 0 )
+    VAR MaxNames2 = IF ( MaxNames1 > 0, SEARCH ( " ", MaxArea, MaxNames1 + 1, 0 ), 0 )
+    VAR MaxName = UPPER ( LEFT ( MaxArea, 1 ) ) & LOWER ( MID ( MaxArea, 2, IF ( MaxNames1 > 0, MaxNames1 - 1, 99 ) ) )
+        & IF ( MaxNames1 > 0, UPPER ( MID ( MaxArea, MaxNames1 + 1, 1 ) ) & LOWER ( MID ( MaxArea, MaxNames1 + 2, IF ( MaxNames2 > 0, MaxNames2 - MaxNames1 - 1, 99 ) ) ) )
+        & IF ( MaxNames2 > 0, UPPER ( MID ( MaxArea, MaxNames2 + 1, 1 ) ) & LOWER ( MID ( MaxArea, MaxNames2 + 2, 99 ) ) )
+    RETURN
+        "<div style='font-family:Segoe UI,sans-serif;color:#F2F4FF;padding:4px 8px;'>"
+            & "<div style='font-size:15px;font-weight:600;'>What this means</div>"
+            & "<div style='font-size:15px;line-height:1.55;margin-top:8px;'>"
+            & "The average fare rose from " & FORMAT ( F19, "$#,0.00", "en-US" ) & " to " & FORMAT ( F23, "$#,0.00", "en-US" )
+            & " a trip (+" & FORMAT ( DIVIDE ( F23 - F19, F19 ), "0%", "en-US" ) & ") with no change in meter rates, because trips got longer: "
+            & FORMAT ( M19, "0.0", "en-US" ) & " to " & FORMAT ( M23, "0.0", "en-US" ) & " minutes, with O'Hare now supplying "
+            & FORMAT ( OhShare, "0%", "en-US" ) & " of pickups at " & FORMAT ( OhFare, "$#,0.00", "en-US" ) & " a trip. "
+            & "Per hour with a passenger the gain was smaller, " & FORMAT ( E19, "$#,0.00", "en-US" ) & " to " & FORMAT ( E23, "$#,0.00", "en-US" )
+            & " (+" & FORMAT ( DIVIDE ( E23 - E19, E19 ), "0%", "en-US" ) & "). "
+            & "Across neighbourhoods, earnings barely follow coverage: the " & COUNTROWS ( LowAreas ) & " areas with under 1 pickup per 1,000 residents a day paid "
+            & FORMAT ( LowE, "$#,0.00", "en-US" ) & " an hour, the " & COUNTROWS ( HighAreas ) & " areas with 10 or more (including the airports and downtown) "
+            & FORMAT ( HighE, "$#,0.00", "en-US" ) & ", and single areas ranged from " & FORMAT ( MINX ( MinRow, [@eph] ), "$#,0", "en-US" ) & " ("
+            & MinName & ") to " & FORMAT ( MAXX ( MaxRow, [@eph] ), "$#,0", "en-US" ) & " (" & MaxName & "). "
+            & "So the meter gives drivers little reason to skip a neighbourhood. What it cannot show is the empty drive to reach an outlying pickup, which is where the real cost of serving these areas would sit.</div>"
+            & "<div style='font-size:12px;color:#A9AECF;margin-top:10px;'>Fare per hour = metered fare ÷ hours with a passenger; tips, tolls and extras excluded. "
+            & "Chicago taxi meter rates were unchanged from January 2016 through 2023. Tip rate covers card and mobile trips only. Source: City of Chicago taxi trips, matched months of 2019 and 2023.</div></div>"

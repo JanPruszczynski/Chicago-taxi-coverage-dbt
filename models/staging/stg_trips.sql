@@ -1,5 +1,5 @@
 -- stg_trips: one row per trip, matched months of 2019 and 2023, broken days removed.
--- Rules R1 to R3 from the cleaning rules. Flags (R4 to R7) are added in the next step.
+-- Rules R1 to R3 (dedup, period, broken days) and the two flags R4/R7 (is_valid_for_economics, is_tip_measurable).
 WITH deduplicated AS (
 	SELECT DISTINCT
 		trip_key,
